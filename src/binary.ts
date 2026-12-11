@@ -13,7 +13,7 @@ import { parseVersion, satisfiesPin } from './version';
 // dependency BOM, --vuln-scan, and the start_line/end_line finding ranges the
 // views and parser depend on); this pins the latest analyzer release.
 // .github/workflows/engine-bump.yml proposes a bump when the analyzer releases.
-export const PINNED_CLI_VERSION = '0.1.18';
+export const PINNED_CLI_VERSION = '0.1.19';
 const RELEASE_BASE = 'https://github.com/trustabl/agent-reliability-analyzer/releases/download';
 
 export class BinaryUnavailableError extends Error {}
