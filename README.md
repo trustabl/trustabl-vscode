@@ -76,10 +76,11 @@ when a workspace is opened (`trustabl.scanOnOpen`). The first scan of a
 session refreshes the rule packs; later scans reuse the cached rules.
 
 The `trustabl` binary is resolved in this order: the `trustabl.path` setting
-if set; otherwise a compatible `trustabl` already on your `PATH`
-(Homebrew/Scoop/Docker); otherwise a copy the extension downloads and caches
-on first run from GitHub Releases, verified against the published
-`checksums.txt` (sha256) before it is used.
+if set; otherwise a `trustabl` already on your `PATH` (Homebrew/Scoop/Docker)
+at the wanted version; otherwise a copy the extension downloads and caches
+from GitHub Releases, verified against the published `checksums.txt` (sha256)
+before it is used. The wanted version is the newest analyzer release, resolved
+once per session; set `trustabl.version` to pin an exact release instead.
 
 ## Settings
 
@@ -102,6 +103,9 @@ See the `Trustabl` section in Settings:
   one-off checks.
 - `trustabl.scanTimeoutSeconds` — kill a scan after this many seconds.
 - `trustabl.rulesRepo` / `trustabl.rulesRef` — advanced rule-source overrides.
+- `trustabl.version` — CLI release to use when `trustabl.path` is empty
+  (default `latest`, the newest analyzer release; an exact version such as
+  `0.1.19` pins it).
 - `trustabl.path` — explicit path to the `trustabl` binary.
 
 ## Commands

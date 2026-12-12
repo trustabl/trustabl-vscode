@@ -4,6 +4,7 @@ import { ScanOptions } from './runner';
 
 export interface TrustablConfig {
   path: string;
+  version: string;
   scanOnSave: boolean;
   scanOnOpen: boolean;
   detectors: string;
@@ -20,6 +21,7 @@ export function readConfig(): TrustablConfig {
   const c = vscode.workspace.getConfiguration('trustabl');
   return {
     path: c.get<string>('path', ''),
+    version: c.get<string>('version', 'latest'),
     scanOnSave: c.get<boolean>('scanOnSave', true),
     scanOnOpen: c.get<boolean>('scanOnOpen', true),
     detectors: c.get<string>('detectors', ''),

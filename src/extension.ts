@@ -169,7 +169,7 @@ async function scan(ctx: vscode.ExtensionContext, freshRules: boolean, auto: boo
 
   let binary: string;
   try {
-    binary = await resolveBinary(ctx, cfg.path);
+    binary = await resolveBinary(ctx, cfg.path, cfg.version);
   } catch (e) {
     status.text = '$(error) Trustabl';
     findingsView.badge = undefined;

@@ -2,7 +2,7 @@
   "name": "trustabl",
   "displayName": "Trustabl",
   "description": "Agent reliability and safety findings from the Trustabl scanner, in your editor.",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "publisher": "trustabl",
   "license": "Apache-2.0",
   "repository": { "type": "git", "url": "https://github.com/trustabl/trustabl-vscode" },
@@ -45,6 +45,7 @@
       "title": "Trustabl",
       "properties": {
         "trustabl.path": { "type": "string", "default": "", "description": "Path to the trustabl binary. Empty = auto (PATH, then managed download)." },
+        "trustabl.version": { "type": "string", "default": "latest", "description": "trustabl CLI release to download when trustabl.path is empty. 'latest' uses the newest analyzer release; an exact version (for example 0.1.19) pins it." },
         "trustabl.scanOnSave": { "type": "boolean", "default": true, "description": "Run a scan when a relevant file is saved." },
         "trustabl.scanOnOpen": { "type": "boolean", "default": true, "description": "Automatically scan the workspace when it is opened." },
         "trustabl.groupBy": { "type": "string", "enum": ["severity", "file", "scope", "rule"], "default": "severity", "description": "How to group findings in the Trustabl view." },

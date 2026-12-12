@@ -55,9 +55,9 @@ New repository secret** (needs repo admin):
 
 1. Bump `"version"` in `package.json` (e.g. `0.1.0` → `0.1.1`). Both registries reject
    re-publishing the same version.
-2. Confirm `PINNED_CLI_VERSION` in `src/binary.ts` points at a **published**
-   `trustabl/agent-reliability-analyzer` engine release that has assets (currently
-   `0.1.18`). Bump it as the engine releases.
+2. Nothing to bump for the engine: the extension resolves the newest
+   `trustabl/agent-reliability-analyzer` release at scan time (users can pin one
+   with the `trustabl.version` setting).
 3. (Optional) update a `CHANGELOG`.
 4. Commit, then tag and push the tag (push via the gh credential helper, not bare
    `git push`):
@@ -91,7 +91,7 @@ npx ovsx publish trustabl-<version>.vsix -p <OVSX_PAT>    # Open VSX
 - [ ] `npm run test:unit` green and CI green on `main`
 - [ ] `"version"` bumped in `package.json`
 - [ ] `media/icon.png` present and `README.md` accurate
-- [ ] `PINNED_CLI_VERSION` matches a live engine release with assets
+- [ ] the latest `trustabl/agent-reliability-analyzer` release has assets and `checksums.txt`
 - [ ] smoke-tested the packaged `.vsix` locally (install with `--force`, open a repo, scan)
 
 ## Notes
