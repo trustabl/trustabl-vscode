@@ -7,13 +7,14 @@ import extract = require('extract-zip');
 import { assetNameFor, parseChecksums } from './assets';
 import { sha256File } from './hash';
 import { parseVersion, satisfiesPin } from './version';
+import { resolveLatestTag } from './latest';
 
-// The single CLI version this extension downloads, and the only one it accepts
-// from PATH. The JSON parser needs 0.1.4 or later (the first release with the
-// dependency BOM, --vuln-scan, and the start_line/end_line finding ranges the
-// views and parser depend on); this pins the latest analyzer release.
-// .github/workflows/engine-bump.yml proposes a bump when the analyzer releases.
-export const PINNED_CLI_VERSION = '0.1.18';
+// The CLI version the extension downloads, and the only one it accepts from
+// PATH, is the newest analyzer release, resolved at scan time. Setting
+// trustabl.version to an exact version (for example 0.1.19) pins it instead. The
+// JSON parser needs 0.1.4 or later (the dependency BOM, --vuln-scan, and the
+// start_line/end_line finding ranges the views and parser depend on).
+export const LATEST = 'latest';
 const RELEASE_BASE = 'https://github.com/trustabl/agent-reliability-analyzer/releases/download';
 
 export class BinaryUnavailableError extends Error {}
@@ -84,10 +85,52 @@ function onPath(): string | null {
   } catch { return null; }
 }
 
-// Resolve order: configured path -> compatible binary on PATH -> cached
-// download -> fetch the pinned release. Throws BinaryUnavailableError with an
-// actionable message when nothing works (e.g. offline first run).
-export async function resolveBinary(ctx: vscode.ExtensionContext, configuredPath: string): Promise<string> {
+// The newest release is resolved once per session so scan-on-save does not
+// hit GitHub on every save; a new release is picked up after a window reload.
+let latestResolved: string | undefined;
+
+// newestCached returns the highest version directory already downloaded into
+// storageDir that contains the binary, or null.
+function newestCached(storageDir: string, binaryName: string): string | null {
+  let dirs: string[];
+  try { dirs = fs.readdirSync(storageDir); } catch { return null; }
+  const parse = (s: string) => s.split('.').map((n) => parseInt(n, 10) || 0);
+  const found = dirs
+    .filter((d) => /^\d+\.\d+\.\d+$/.test(d) && fs.existsSync(path.join(storageDir, d, binaryName)))
+    .sort((a, b) => {
+      const pa = parse(a), pb = parse(b);
+      for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pb[i] - pa[i];
+      return 0;
+    });
+  return found.length ? found[0] : null;
+}
+
+// resolveVersion maps the trustabl.version setting to an exact version (no
+// leading v). 'latest' (or empty) resolves the newest analyzer release; when
+// that fails (offline), it falls back to the newest copy already cached.
+async function resolveVersion(requested: string, storageDir: string, binaryName: string): Promise<string> {
+  const want = requested.trim();
+  if (want && want !== LATEST) return want.replace(/^v/, '');
+  if (latestResolved) return latestResolved;
+  try {
+    latestResolved = (await resolveLatestTag()).replace(/^v/, '');
+    return latestResolved;
+  } catch (e) {
+    const cached = newestCached(storageDir, binaryName);
+    if (cached) return cached;
+    throw new BinaryUnavailableError(
+      `${(e as Error).message}; set trustabl.version to an exact version or trustabl.path to a local binary`);
+  }
+}
+
+// Resolve order: configured path -> binary on PATH at the wanted version ->
+// cached download -> fetch the release. The wanted version is the newest
+// analyzer release unless trustabl.version pins one. Throws
+// BinaryUnavailableError with an actionable message when nothing works (e.g.
+// offline first run).
+export async function resolveBinary(
+  ctx: vscode.ExtensionContext, configuredPath: string, requestedVersion: string = LATEST,
+): Promise<string> {
   const binaryName = process.platform === 'win32' ? 'trustabl.exe' : 'trustabl';
 
   if (configuredPath) {
@@ -97,23 +140,26 @@ export async function resolveBinary(ctx: vscode.ExtensionContext, configuredPath
     return configuredPath;
   }
 
+  const storageDir = ctx.globalStorageUri.fsPath;
+  const version = await resolveVersion(requestedVersion, storageDir, binaryName);
+
   const fromPath = onPath();
   if (fromPath) {
     const v = versionOf(fromPath);
-    if (v && satisfiesPin(v, PINNED_CLI_VERSION)) return fromPath;
+    if (v && satisfiesPin(v, version)) return fromPath;
   }
 
-  const cacheDir = path.join(ctx.globalStorageUri.fsPath, PINNED_CLI_VERSION);
+  const cacheDir = path.join(storageDir, version);
   const cached = path.join(cacheDir, binaryName);
   if (fs.existsSync(cached)) return cached;
 
-  const asset = assetNameFor(process.platform, process.arch, PINNED_CLI_VERSION);
+  const asset = assetNameFor(process.platform, process.arch, version);
   if (!asset) {
     throw new BinaryUnavailableError(
       `no prebuilt trustabl binary for ${process.platform}/${process.arch}; ` +
       `install it manually and set trustabl.path`);
   }
-  const tag = `v${PINNED_CLI_VERSION}`;
+  const tag = `v${version}`;
   return downloadVerifyExtract({
     assetUrl: `${RELEASE_BASE}/${tag}/${asset.name}`,
     checksumsUrl: `${RELEASE_BASE}/${tag}/checksums.txt`,

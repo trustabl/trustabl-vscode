@@ -28,19 +28,16 @@ The extension does **not** bundle a scanner, import SARIF, or run a language
 server. It shells out to the `trustabl` CLI and parses its JSON report, then
 renders that as native diagnostics and a sidebar.
 
-That matters for evaluation in one specific way: **the extension pins the CLI
-version it parses against.** If `trustabl` is not already on your `PATH` at a
-compatible version, the extension downloads the pinned release, verifies its
-checksum, and caches it in extension storage.
+That matters for evaluation in one specific way: **the extension decides which
+CLI version it runs.** By default it uses the newest [analyzer
+release](https://github.com/trustabl/agent-reliability-analyzer/releases),
+resolved once per editor session. If `trustabl` is not already on your `PATH` at
+that version, the extension downloads it, verifies its checksum, and caches it in
+extension storage.
 
-So the analysis you see in the editor is produced by the pinned CLI, which may be
-older than the CLI you would install yourself. Check `PINNED_CLI_VERSION` in
-`src/binary.ts` against the [latest
-release](https://github.com/trustabl/agent-reliability-analyzer/releases) before
-concluding a rule is missing — it may simply not exist in the pinned build.
-
-To evaluate against a newer engine, install the CLI yourself and point
-`trustabl.path` at it.
+To evaluate against a specific engine, set `trustabl.version` to that release
+(for example `0.1.19`), or install the CLI yourself and point `trustabl.path` at
+it.
 
 ---
 
@@ -73,12 +70,12 @@ code --install-extension trustabl-0.1.0.vsix      # cursor --install-extension �
 ### The scanner binary
 
 You do not need to install the CLI first. On activation the extension looks for
-`trustabl` on your `PATH`; if it is missing or at an incompatible version, it
-downloads the pinned release, verifies its checksum, and caches it in extension
-storage.
+`trustabl` on your `PATH`; if it is missing or not at the newest analyzer
+release, it downloads that release, verifies its checksum, and caches it in
+extension storage.
 
-Install the CLI yourself only if you want to evaluate against a newer engine than
-the pinned one — then set `trustabl.path` to it.
+Set `trustabl.version` to pin an exact release, or install the CLI yourself and
+set `trustabl.path` to it.
 
 ---
 
@@ -192,7 +189,8 @@ takes noticeably longer than the timeout you may be used to.
 | `trustabl.scanOnSave` | `true` | Every save triggers a scan. Turn off on a large repo if it feels heavy. |
 | `trustabl.scanOnOpen` | `true` | You get findings before asking for them. |
 | `trustabl.minSeverity` | `info` | Everything reaches the Problems panel. Raise it once you know what you want. |
-| `trustabl.path` | *(empty)* | Point at your own CLI to evaluate against a newer engine than the pinned one. |
+| `trustabl.version` | `latest` | Newest analyzer release. Set an exact version to pin it. |
+| `trustabl.path` | *(empty)* | Point at your own CLI build. |
 | `trustabl.detectors` | *(empty)* | Limit to specific ecosystems. Leave empty for all. |
 | `trustabl.scanTimeoutSeconds` | `120` | Raise it for a large repo, or for the first `--vuln-scan`. |
 | `trustabl.vulnScan` | `false` | Opt-in. Adds CVE matching, and time. |
@@ -223,8 +221,9 @@ Worth knowing before you evaluate it, so the result is not oversold:
   inventory. The report states what it parsed and what it skipped — read it.
 - **An empty result is not a pass.** If nothing was found, verify the scanned
   path and that your SDK is supported before concluding the repo is clean.
-- **The editor view is only as current as the pinned CLI.** A rule released after
-  that pin will not fire here, even though it fires for a CLI user.
+- **The editor view is only as current as the CLI it runs.** The newest release
+  is resolved once per session, so reload the window to pick up a release made
+  since. A pinned `trustabl.version` or `trustabl.path` stays on that build.
 
 ---
 
@@ -235,7 +234,7 @@ Worth knowing before you evaluate it, so the result is not oversold:
 | No findings at all, empty Scores view | Wrong workspace folder, or an unsupported SDK. Check the inventory counts. |
 | "trustabl.path is set but not found" | The configured path is wrong. Clear the setting to let the extension manage the binary. |
 | Scans time out | Large repo, or a first `--vuln-scan` downloading the OSV database. Raise `trustabl.scanTimeoutSeconds`. |
-| A rule you expect is missing | It may postdate the pinned CLI version. Point `trustabl.path` at a current CLI and re-scan. |
+| A rule you expect is missing | It may postdate the CLI version in use. Clear `trustabl.version` (back to `latest`), reload the window and re-scan. |
 | Vulnerabilities view stays empty | `trustabl.vulnScan` is off. Run *Scan with Vulnerabilities*. |
 
 For a trial, scan a repo you know, open one finding, and decide whether the
